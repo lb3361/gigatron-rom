@@ -630,7 +630,7 @@ setup this same interrupt handler, and observe `c0.c1` increase every second.
 This would crash with old-style interrupts because WozMon also uses
 locations 0x30-35 for its own purposes.
 ```
-8a0:70 c0 11 7f c4 35 2b         # INCV($c0) LDWI($c47f) VRESTORE()
+8a0:70 c0 11 7f c4 35 2d         # INCV($c0) LDWI($c47f) VRESTORE()
  08A0: xx
 7fff:1                           # set irqMask to mask interrupts
  7FFF: xx
