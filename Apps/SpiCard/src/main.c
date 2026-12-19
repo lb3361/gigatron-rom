@@ -245,6 +245,7 @@ void maindialog(const char *s)
     case buttonRight ^ 0xff:
       if (sel == 2) {
         _console_reset(0x20);
+        buttonState = 0xff;
         load_gt1_from_rom("Main");
       } else {
         freefiles();
@@ -514,6 +515,7 @@ int main(void)
 
   /* Go */
   freefiles();
+  buttonState = 0xff;
   if ((res = load_gt1_from_fs(cbuf, FIL_BUFFER)) == FR_INT_ERR)
     _exitm(EXIT_FAILURE, "Corrupted GT1");
   if (res != FR_OK)

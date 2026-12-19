@@ -6859,7 +6859,7 @@ int f_printf (
 			break;
 
 		case 'O':					/* Unsigned octal */
-			r = 8; 
+			r = 8;
 			break;
 
 		case 'D':					/* Signed decimal */
