@@ -159,12 +159,17 @@ export class Gigatron {
             break;
         case 1:
             if (this.ram.length <= 65536) {
-                b = 0;
-                console.error('UNDEFINED BEHAVIOR!');
+                b = this.ram[7]; /* no expansion writes random value */
             } else {
                 this.prevctrl = this.ctrl;
                 this.ctrl = addr & 0x80fd;
                 this.bank = ((this.ctrl & 0xc0) << 9) ^ 0x8000;
+                if (this.ram.length >= 262144) {
+                    if (this.ram.length >= 524288)
+                        this.bank |= ((this.ctrl & 0x30) ^ 0x30) << 13;
+                    else
+                        this.bank |= ((this.ctrl & 0x10) ^ 0x10) << 13;
+                }
                 w = 0;
             }
             break;

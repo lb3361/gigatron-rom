@@ -136,15 +136,17 @@ $(function() {
     /** parameters */
 
     const params = new URLSearchParams(window.location.search);
-    let audiobits = params && (params.get('audiobits')|0);
     let arg_rom = params && params.get('rom');
+    let audiobits = params && (params.get('audiobits')|0);
+    let rambits = params && params.get('rambits');
+    if (!rambits || rambits < 15 || rambits > 19) rambits = 17;
 
     /** construct */
 
     let cpu = new Gigatron({
         hz: HZ,
         romAddressWidth: 16,
-        ramAddressWidth: 17,
+        ramAddressWidth: rambits,
     });
 
     let vga = new Vga(vgaCanvas.get(0), cpu, {

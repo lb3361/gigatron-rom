@@ -9,30 +9,25 @@ gcl0x
 { No need for romType check because Reset.gcl gets hard-compiled in  }
 
 \ctrlBits_v5 CtrlBits=
+\ctrlMask_v7 CtrlMask=
 
 
 { CheckMemory }
 [def
   push
-
+  0 CtrlBits. $ff CtrlMask.
   { Check for expander and expanded memory }
-
-  \SYS_ExpanderControl_v4_40 _sysFn=
-  \memSize, 1- 255& 1+ i=           {Number of pages as counted at boot}
-  $8024 q=                          {sysArgs0 + 32K}
-  CheckExpander! [if<>0             {return $0 for 64k, $1c31 for 128k, $0c35 for 512k}
-    Char= PrintChar!            {Print '1' or '5'}
-    >Char, 2<< i=  ]            {Obtain two low digits of memory size}
-
-  { Convert memory page count to K in two decimals }
-
-  $2f2f Char= i                 {Two ASCII counters, both starting at '0'-1}
+  \SYS_ExpanderControl_v4_40 _sysFn= $bfff q=
+  \memSize, [if=0 $80 p= CheckExpander! else p=]
+  { Print hundred's digit of memory size }
+  $30 Char= p 400 i= p i- [if>=0
+    [do <Char++ i- if>=0loop] i+ p=
+    Char PrintChar! ]
+  { Print two low digits of memory size }
+  $2f2f Char= p                 {Two ASCII counters, both starting at '0'-1}
   [do <Char++ 40- if>=0loop] 40+{Count number of 10K chunks}
   [do >Char++  4- if>=0loop]    {Count number of 1K chunks}
-
-  PrintChar!
-  >Char, Char= PrintChar!
-
+  PrintChar! >Char, Char= PrintChar!
   pop ret
 ] CheckMemory=
 
@@ -224,38 +219,20 @@ gcl0x
 
 { CheckExpander }
 [def
-  {prereqs: q=$8024 _sysFn=\SYS_ExpanderControl_v4_40}
-
+  {prereqs: q=$bfff p=$80 _sysFn=\SYS_ExpanderControl_v4_40}
   $aa $7c. $7c 40!!             {Expanded: Disable SPI, bank 1}
                                 {Original 32k: undefined value in [$7c] }
   $7c, $aa^ [if=0               {Note: doesn't work if undefined value was $aa!}
     $55 $7c. $7c 40!!           {Try again with complementary pattern}
     $7c, $55^ ]
-  [if<>0
-    0 CtrlBits. ret]            { Undefined value in [$7c] -> no expander }
-  $3c 40!!                      {Expanded: Disable SPI, bank 0}
-  _sysArgs0 255^ q.             {Invert value from memory}
-  _sysArgs0^ [if<>0             {If different, setting bank 0 did not work}
-    0 CtrlBits. ret]            {-> no expander board}
-
-  {Expander present: test for 128K}
-  $bc 40!!                      {Expanded: Disable SPI, bank 2}
-  _sysArgs0 255^ q.             {Invert value from memory}
-  _sysArgs0^ [if=0              {If equal, no A16, and thererefore 64K max}
-    $807c 40!! 0 ret]           {Expanded: Disable SPI, MOSI high, bank 1}
-  $1c31 i=                      {At least 128K}
-
-  {A16 present: test for 512k}
-  $a, $fc& $fc^ [if=0           {If patched 512k rom is present}
-    $fcf0 40!! $aa q.           { write $aa into bank 15}
-    $5cf0 40!! $55 q.           { write $55 into bank 5}
-    $fcf0 40!!                  { back to bank 15 }
-    q, $aa^ [if=0               { read and compare with $aa }
-    $0c35 i=]                   { found 512k }
-    $00f0 40!! ]                { restore new banking register to default}
-
-  $807c 40!!                    {Disable SPI, MOSI high, bank 1}
-  i ret                         {Return 0 for 32/64K, $1c31 for 128K, $0c35 for 512k}
+  [if=0                         {Expander likely: test bank bits}
+    $10 [do
+      i= q, j= i $7c^ 40!! q, 255^ q. $7c 40!!
+      q, j^ [if=0 CtrlMask, i^ CtrlMask. p 1<< p= ]
+      i 1<< $ff& if<>0loop] ]
+  CtrlMask, $ff^ [if=0          {No banking bits => no expansion board}
+    CtrlBits. $100 p= ]
+  ret
 ] CheckExpander=
 
 

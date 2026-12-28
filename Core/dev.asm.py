@@ -450,7 +450,7 @@ vReset          = 0x01f0 # Reset stub
 if WITH_128K_BOARD:
   entropy2      = 0x01f2 # (displaced) Entropy hidden state
 reserved_1f3    = 0x01f3 # (was ledTempo_v7)
-reserved_1f4    = 0x01f4 # (was ledTimer_v7)
+ctrlMask_v7     = 0x01f4 # Expansion bank selection bitmask (negative)
 vIrqCtx_v7      = 0x01f5 # context page for irq
 vIRQ_v5         = 0x01f6 # vIRQ vector
 ctrlBits        = 0x01f8 # Expansion control bits
@@ -743,20 +743,22 @@ ld(0x7c)                        #35/36
 st([Y,ctrlBits])                #36/37
 st([ctrlVideo])  if WITH_128K_BOARD else nop()
 st([ctrlCopy])   if WITH_128K_BOARD else nop()
+ld(0xff)                        #37/38
+st([Y,ctrlMask_v7])             #38/39
 ld('nopixels')                  #39/40
 st([videoModeC]) if not WITH_512K_BOARD else None
 st([videoModeB])                #41
 st([videoModeD])                #42
 # Set romTypeValue
 assert (romTypeValue & 7) == 0
-ld(romTypeValue)                #43 Set ROM type/version and clear channel mask
-st([romType])                   #44
+ld(romTypeValue)                #45 Set ROM type/version and clear channel mask
+st([romType])                   #46
 # Reset expansion board
-ctrl(0b01111111)                #45 Reset signal (default state | 0x3)
-ctrl(0b01111100)                #46 Default state.
+ctrl(0b01111111)                #47 Reset signal (default state | 0x3)
+ctrl(0b01111100)                #48 Default state.
 # Adjust ticks
-ld([vTicks])                    #47 Always load after ctrl
-adda(-38/2)                     #48-38=10
+ld([vTicks])                    #49 Always load after ctrl
+adda(-40/2)                     #50-40=10
 st([vTicks])                    #11
 ld('Reset')                     #12 Reset.gt1 from EPROM
 st([sysArgs+0])                 #13
@@ -1319,14 +1321,16 @@ if soundDiscontinuity > 2:
 if WITH_128K_BOARD:
   # The cpu bank is enabled during vblank.
   # Rebuild ctrlBits{Video,Copy} since Y=1
-  # at the cost of 6 extra cycles.
+  # at the cost of 8 extra cycles.
   ld([Y,ctrlBits])              #+1
-  st([ctrlCopy],X)              #+2
-  ctrl(X)                       #+3
-  ora([videoSync0])             #+4 0xc0 (must load after ctrl)
-  anda(0x7f)                    #+5
-  st([ctrlVideo])               #+6
-  vBlankFirstExtra += 6
+  anda(0xfc)                    #+2 sanity
+  st([ctrlCopy],X)              #+3
+  xora(0x7c)                    #+4 xora([ctrlVideo])
+  ctrl(X)                       #+5
+  anda([Y,ctrlMask_v7])         #+6
+  xora(0x7c)                    #+7 xora([ctrlVideo])
+  st([ctrlVideo])               #+8
+  vBlankFirstExtra += 8
 
 # Mitigation for rogue channelMask
 ld([channelMask])               #69 Normalize channelMask, for robustness
@@ -4391,7 +4395,7 @@ if WITH_512K_BOARD:
 elif WITH_128K_BOARD:
   st([ctrlCopy],X)                    #24
   xora([ctrlVideo])                   #25
-  anda(0x3c)                          #26
+  anda([Y,ctrlMask_v7])               #26
   xora([ctrlVideo])                   #27
   label('sysEx#28')
   st([ctrlVideo])                     #28
@@ -11712,8 +11716,10 @@ define('vLAX_v7'    ,vLAX)
 define('vLAC_v7'    ,vLAC)
 define('vT2_v7'     ,vT2)
 define('vT3_v7'     ,vT3)
-define('userVars2_v7', userVars2_v7)
+define('userVars2_v7',userVars2_v7)
 define('videoTable', videoTable)
+define('ctrlMask_v7',ctrlMask_v7)
+define('vIrqCtx_v7', vIrqCtx_v7)
 define('vIRQ_v5',    vIRQ_v5)
 define('ctrlBits_v5',ctrlBits)
 define('videoTop_v5',videoTop_v5)
