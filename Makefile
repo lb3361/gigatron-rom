@@ -17,6 +17,8 @@ gigatron.rom: $(DEV)
 
 dev: $(DEV)
 
+all: dev7.rom dev7e.rom dev7s.rom dev7v.rom
+
 # Allow application-specific SYS extensions to live in Apps/
 export PYTHONPATH:=Apps/Loader:Apps/Racer
 export PYTHONDONTWRITEBYTECODE:=please
@@ -53,7 +55,7 @@ DEV7APPS=	RacerHorizon=Apps/Racer/Horizon-256x16.gt1z\
 
 dev7.rom: Core/* Apps/*/* Makefile interface.json
 	python3 Core/dev.asm.py \
-		-DROMNAME=\"$@\" \
+		-DROMNAME=\"$@\" -DDISPLAYNAME=\"[DEV7]\"\
 		packedPictures=Apps/Pictures/packedPictures.rgb\
 		Pictures=Apps/Pictures/Pictures_v3.gcl\
 		${DEV7APPS}\
@@ -61,9 +63,9 @@ dev7.rom: Core/* Apps/*/* Makefile interface.json
 		Main=Apps/MainMenu/MainMenu.gcl\
 		Reset=Core/Reset.gcl
 
-dev128k7.rom: Core/* Apps/*/* Makefile interface.json
+dev7e.rom: Core/* Apps/*/* Makefile interface.json
 	python3 Core/dev.asm.py \
-		-DROMNAME=\"$@\" -DDISPLAYNAME=\"[128k7]\"\
+		-DROMNAME=\"$@\"  -DDISPLAYNAME=\"[DEV7e]\"\
 		-DWITH_128K_BOARD=1 \
 		-DROMNAME=\"$@\" \
 		${DEV7APPS}\
@@ -71,9 +73,19 @@ dev128k7.rom: Core/* Apps/*/* Makefile interface.json
 		Main=Apps/MainMenu/MainMenu_sd.gcl\
 		Reset=Core/Reset.gcl
 
-dev512k7.rom: Core/* Apps/*/* Makefile interface.json
+dev7s.rom: Core/* Apps/*/* Makefile interface.json
 	python3 Core/dev.asm.py \
-		-DROMNAME=\"$@\" -DDISPLAYNAME=\"[512k7]\"\
+		-DROMNAME=\"$@\" -DDISPLAYNAME=\"[DEV7s]\"\
+		-DWITH_128K_BOARD=1 \
+		-DWITH_AUDIO_BITS=8 \
+		-DROMNAME=\"$@\" \
+		${DEV7APPS}\
+		SpiSd=Apps/SpiCard/system7.gt1z\
+		Main=Apps/MainMenu/MainMenu_sd.gcl\
+		Reset=Core/Reset.gcl
+dev7v.rom: Core/* Apps/*/* Makefile interface.json
+	python3 Core/dev.asm.py \
+		-DROMNAME=\"$@\"  -DDISPLAYNAME=\"[DEV7v]\"\
 		-DWITH_512K_BOARD=1 \
 		${DEV7APPS}\
 		SpiSd=Apps/SpiCard/system7.gt1z\
