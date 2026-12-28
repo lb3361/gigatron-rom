@@ -334,6 +334,7 @@ Added in DEV7:
 009e    SYS_Multiply_s16_v7_34          Faster multiplication (like vCPU7 op MULW)
 00a1    SYS_Divide_u16_v7_34            Faster division (like vCPU7 ops RDIVS/U)
 00e0    SYS_DoubleDabble_v7_34          Binary to Ascii numeric conversion
+00dd    SYS_CopyMemoryExt2_v7_100       Enhanced version of SYS_CopyMemoryExt_v6_100
 
 ```
 
