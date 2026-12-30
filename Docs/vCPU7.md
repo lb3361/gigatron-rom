@@ -506,6 +506,31 @@ its mantissa in `sysArgs[0..4]` and its exponent in the low byte of `vT2`.
 Bit 0 of `vFAS` then indicates whether this number has a sign different
 from the number loaded by `LDFAC` which is stored in bit 7 of `vFAS`.
 
+
+### Memory
+
+Opcode `BANK` sets the control byte by taking the
+bank selection bits from `vAC` and keeping the
+remaining bits unchanged. This is a safe alternative
+to directly using `SYS_ExpanderControl` because
+it only modifies the bank selection bits identified
+in `ctrlMask_v7` and is safe to use in the absence
+of an expansion board.
+
+| Opcode | Encoding | Cycles | Function
+| ------ | -------- | ------ | ----
+| BANK   | `35 61`  | 22+24  | set the memory banking bits
+
+The previous control byte value is returned in `vAC` and can
+later be used to restore the original bank with
+```
+    # Temporarily changes the selected memory bank
+    LDI(0xbc);BANK();STW('saved')  # change and save
+    ...
+    LDW('saved');BANK();RET()      # restore and return.
+```
+
+
 ### Graphics
 
 Two opcodes, `FILL` and `BLIT` are useful for creating graphics.

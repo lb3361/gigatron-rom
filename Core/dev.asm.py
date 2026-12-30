@@ -1027,7 +1027,7 @@ ld(-20/2)                       #17
 # SYS function for copying 1..256 bytes across banks
 # This modernized version of SYS_CopyMemoryExt_v6 deals
 # with more than four memory banks.
-##
+#
 # sysArgs[0:1]  Destination address
 # sysArgs[2:3]  Source address
 # sysArgs[4]    Ctrl bits for the destination bank
@@ -1069,31 +1069,12 @@ ld([vAC+1])                     #17
 
 
 #-----------------------------------------------------------------------
-# Extension SYS_ScanMemoryExt_v6_50
+# Former site of extension SYS_ScanMemoryExt
 #-----------------------------------------------------------------------
 
-# SYS function for searching bytes in a different memory bank.
-# This function examines bytes starting from address sysArgs[01] with
-# the selected bank mapped at addresses 0x8000-0xffff. It stops when
-# encountering a byte equal to either sysArgs[2] or sysArgs[3], or
-# when vACL bytes have been examined, whichever comes first. It does
-# not cross page boudaries but wraps around in page sysArgs[1].
-#
-# Input:
-#   sysArgs[01]        Start address of the string
-#   sysArgs[23]        Bytes to search
-#   vACL               Length of the string (0 means 256)
-#   vACH               Bits 7 and 6 select the bank mapped in 0x8000-0xffff.
-#
-# If a matching byte is found, its address is returned in vAC and
-# sysArgs[01].  Otherwise, zero is returned in vAC and sysArgs[0]
-# point right after the string.
-
-label('SYS_ScanMemoryExt_v6_50')
-ld(hi('sys_ScanMemoryExt'),Y)   #15 slot 0xe3
-jmp(Y,'sys_ScanMemoryExt')      #16
-ld([vAC+1])                     #17
-
+ld(hi('REENTER'),Y)             #15 slot 0xe3
+jmp(Y,'REENTER')                #16
+ld(-20/2)                       #17
 
 #-----------------------------------------------------------------------
 # Extension SYS_ScanMemory_v6_50
@@ -6073,10 +6054,7 @@ jmp(Y,'NEXTY')                  #41
 ld(-44/2)                       #42
 
 
-#----------------------------------------
-# SYS_ScanMemory{Ext}
-
-# SYS_ScanMemory_DEVROM_50 implementation
+# SYS_ScanMemory_v6_50 implementation
 label('sys_ScanMemory')
 ld([sysArgs+0],X)                    #18
 ld([Y,X])                            #19
@@ -6122,65 +6100,61 @@ ld(hi('REENTER'),Y)                  #29
 jmp(Y,'REENTER')                     #30
 ld(-34/2)                            #31
 
-# SYS_ScanMemoryExt_DEVROM_50 implementation
-label('sys_ScanMemoryExt')
-ora(0x3c,X)                          #18
-ctrl(X)                              #19
-ld([sysArgs+1],Y)                    #20
-ld([sysArgs+0],X)                    #21
-ld([Y,X])                            #22
-nop()                                #23
-label('.sysSmx#24')
-xora([sysArgs+2])                    #24
-beq('.sysSmx#27')                    #25
-ld([Y,X])                            #26
-xora([sysArgs+3])                    #27
-beq('.sysSmx#30')                    #28
-ld([sysArgs+0])                      #29
-adda(1);                             #30
-st([sysArgs+0],X)                    #31
-ld([vAC])                            #32
-suba(1)                              #33
-beq('.sysSmx#36')                    #34 return zero
-st([vAC])                            #35
-ld(-18/2)                            #18 = 36 - 18
-adda([vTicks])                       #19
-st([vTicks])                         #20
-adda(min(0,maxTicks -(30+18)/2))     #21
-bge('.sysSmx#24')                    #22
-ld([Y,X])                            #23
-ld([vPC])                            #24
-suba(2)                              #25 restart
-st([vPC])                            #26
-ld(hi(ctrlBits),Y)                   #27 restore and return
-ld([Y,ctrlBits])                     #28
-anda(0xfc,X)                         #29
-ctrl(X)                              #30
-ld([vTmp])                           #31
-ld(hi('NEXTY'),Y)                    #32
-jmp(Y,'NEXTY')                       #33
-ld(-36/2)                            #34
-label('.sysSmx#27')
-nop()                                #27 success
-nop()                                #28
-ld([sysArgs+0])                      #29
-label('.sysSmx#30')
-st([vAC])                            #30 success
-ld([sysArgs+1])                      #31
-nop()                                #32
-nop()                                #33
-nop()                                #34
-nop()                                #35
-label('.sysSmx#36')
-st([vAC+1])                          #36
-ld(hi(ctrlBits),Y)                   #37 restore and return
-ld([Y,ctrlBits])                     #38
-anda(0xfc,X)                         #39
-ctrl(X)                              #40
-ld([vTmp])                           #41
-ld(hi('NEXTY'),Y)                    #42
-jmp(Y,'NEXTY')                       #43
-ld(-46/2)                            #44
+# sys_Multiply_s16 jump
+label('sys_Multiply_s16')
+ld('sysm#3a')                   #18
+st([fsmState])                  #19
+ld(1)                           #20
+st([sysArgs+6])                 #21
+ld(hi('FSM14_ENTER'))           #22 jump into multiply fsm
+st([vCpuSelect])                #23
+nop()                           #24
+adda(1,Y)                       #25
+jmp(Y,'NEXT')                   #26
+ld(-28/2)                       #27
+
+# sys_Divide_u16 jump
+label('sys_Divide_u16')
+ld('sysd#3a')                   #18
+st([fsmState])                  #19
+ld(0)                           #20 init
+st([sysArgs+4])                 #21
+st([sysArgs+5])                 #22
+ld(15*8)                        #23
+st([sysArgs+6])                 #24
+ld(hi('FSM14_ENTER'))           #25 jump into divide fsm
+st([vCpuSelect])                #26
+adda(1,Y)                       #27
+jmp(Y, 'NEXT')                  #28
+ld(-30/2)                       #29
+
+# SYS_Exec jump
+label('sys_Exec')
+ld('se:exec')                   #18
+st([fsmState])                  #19
+ld(1)                           #20
+st([sysFn])                     #21
+ld(0)                           #22
+st([sysFn+1])                   #23
+bra('sysloader#26')             #24
+ld(hi('FSM16_ENTER'))           #25 jumps into exec fsm
+
+# SYS_Loader jump
+label('sys_Loader')
+suba(12)                        #18
+bge(pc()+3)                     #19
+bra(pc()+3)                     #20
+ld(0)                           #21
+ld([sysArgs+0])                 #21
+st([sysArgs+0])                 #22
+ld('sl:loader')                 #23
+st([fsmState])                  #24
+ld(hi('FSM15_ENTER'))           #25
+label('sysloader#26')
+st([vCpuSelect])                #26
+adda(1,Y)                       #27
+jmp(Y,'NEXT')                   #28
+ld(-30/2)                       #29
 
 
 #-----------------------------------------------------------------------
@@ -6303,153 +6277,132 @@ label('sys_CopyMemoryExt')
 adda(AC)                             #18
 adda(AC)                             #19
 ora(0x3c)                            #20
-st([sysArgs+5])                      #21 [sysArgs+4] = src ctrl value
+st([sysArgs+5])                      #21 [sysArgs+5] = src ctrl value
 ld([vAC+1])                          #22
 anda(0xfc)                           #23
 ora(0x3c)                            #24
-bra('.sysCme#27')                    #25
-st([sysArgs+4])                      #26 [sysArgs+3] = dest ctrl value
+st([sysArgs+4])                      #25 [sysArgs+4] = dest ctrl value
+bra('.sysCme#28')                    #26
 
 label('sys_CopyMemoryExt2')
-ld([Y,ctrlBits])                     #18
-xora([sysArgs+5])                    #19
-anda([Y,ctrlMask_v7])                #20
-xora([sysArgs+5])                    #21
-st([sysArgs+5])                      #22
-xora([sysArgs+4])                    #23
-anda([Y,ctrlMask_v7])                #23
-xora([sysArgs+4])                    #25
-st([sysArgs+4])                      #26
+ld([Y,ctrlBits])                     #18/27
+anda(0xfc)                           #19
+xora([sysArgs+5])                    #20
+anda([Y,ctrlMask_v7])                #21
+xora([sysArgs+5])                    #22
+st([sysArgs+5])                      #23
+xora([sysArgs+4])                    #24
+anda([Y,ctrlMask_v7])                #25
+xora([sysArgs+4])                    #26
+st([sysArgs+4])                      #27
 
-label('.sysCme#27')
-ld([vAC])                            #27
-ble('.sysCme#30')                    #28   goto burst5
-suba(5)                              #29
-bge('.sysCme#32')                    #30   goto burst5
-ld([sysArgs+3],Y)                    #31
-adda(4)                              #32
+label('.sysCme#28')
+ld([vAC])                            #28
+ble('.sysCme#31')                    #29   goto burst5
+suba(5)                              #30
+bge('.sysCme#33')                    #31   goto burst5
+ld([sysArgs+3],Y)                    #32
+adda(4)                              #33
 
-st([vAC])                            #33   single
-ld([sysArgs+5],X)                    #34   src bank
+st([vAC])                            #34   single
+ld([sysArgs+5],X)                    #35   src bank
+ctrl(X)                              #36
+ld([sysArgs+2],X)                    #37
+ld([Y,X])                            #38
+ld([sysArgs+4],X)                    #39   dst bank
+ctrl(X)                              #40
+ld([sysArgs+1],Y)                    #41
+ld([sysArgs+0],X)                    #42
+st([Y,X])                            #43
+ld(hi(ctrlBits), Y)                  #44
+ld([Y,ctrlBits])                     #45
+anda(0xfc,X)                         #46
+ctrl(X)                              #47
+ld([sysArgs+0])                      #48
+adda(1)                              #49
+st([sysArgs+0])                      #50
+ld([sysArgs+2])                      #51
+adda(1)                              #52
+st([sysArgs+2])                      #53
+ld([vAC])                            #54  done?
+beq(pc()+3)                          #55
+bra(pc()+3)                          #56
+ld(-2)                               #57  restart
+ld(0)                                #57!
+adda([vPC])                          #58
+st([vPC])                            #59
+ld(hi('NEXTY'),Y)                    #60
+jmp(Y,'NEXTY')                       #61
+ld(-64/2)                            #62
+
+label('.sysCme#31')
+nop()                                #31  burst5
+ld([sysArgs+3],Y)                    #32
+label('.sysCme#33')
+st([vAC])                            #33  burst5
+ld([sysArgs+5],X)                    #34  src bank
 ctrl(X)                              #35
-ld([sysArgs+2],X)                    #36
-ld([Y,X])                            #37
-ld([sysArgs+4],X)                    #38   dst bank
-ctrl(X)                              #39
-ld([sysArgs+1],Y)                    #40
-ld([sysArgs+0],X)                    #41
-st([Y,X])                            #42
-ld(hi(ctrlBits), Y)                  #43
-ld([Y,ctrlBits])                     #44
-anda(0xfc,X)                         #45
-ctrl(X)                              #46
-ld([sysArgs+0])                      #47
-adda(1)                              #48
-st([sysArgs+0])                      #49
-ld([sysArgs+2])                      #50
-adda(1)                              #51
-st([sysArgs+2])                      #52
-ld([vAC])                            #53  done?
-beq('.sysCme#56')                    #54
-ld(-2)                               #55  restart
-adda([vPC])                          #56
-st([vPC])                            #57
-label('.sysCme#58')
-ld(hi('NEXTY'),Y)                    #58
-jmp(Y,'NEXTY')                       #59
-ld(-62/2)                            #60
-label('.sysCme#56')
-bra('.sysCme#58')                    #56  exit
-nop()                                #57
+ld([sysArgs+2])                      #36
+adda(1,X)                            #37
+ld([Y,X])                            #38
+st([Y,Xpp])                          #39
+st([sysArgs+6])                      #40
+ld([Y,X])                            #41
+st([Y,Xpp])                          #42
+st([sysArgs+7])                      #43
+ld([Y,X])                            #44
+st([Y,Xpp])                          #45
+st([vLR])                            #46
+ld([Y,X])                            #47
+st([vLR+1])                          #48
+ld([sysArgs+2],X)                    #49
+ld([Y,X])                            #50
+ld([sysArgs+4],X)                    #51  dst bank
+ctrl(X)                              #52
+ld([sysArgs+1],Y)                    #53
+ld([sysArgs+0],X)                    #54
+st([Y,Xpp])                          #55
+ld([sysArgs+6])                      #56
+st([Y,Xpp])                          #57
+ld([sysArgs+7])                      #58
+st([Y,Xpp])                          #59
+ld([vLR])                            #60
+st([Y,Xpp])                          #61
+ld([vLR+1])                          #62
+st([Y,Xpp])                          #63
+ld([sysArgs+0])                      #64  increment
+adda(5)                              #65
+st([sysArgs+0])                      #66
+ld([sysArgs+2])                      #67
+adda(5)                              #68
+st([sysArgs+2])                      #69
+ld([vAC])                            #70
+bne('.sysCme#73')                    #71
+ld(hi(ctrlBits), Y)                  #72  we're done!
+ld([Y,ctrlBits])                     #73
+anda(0xfc,X)                         #74
+ctrl(X)                              #75
+ld([vTmp])                           #76  always read after ctrl
+ld(hi('REENTER'),Y)                  #77
+jmp(Y,'REENTER')                     #78
+ld(-82/2)                            #79
 
-label('.sysCme#30')
-nop()                                #30  burst5
-ld([sysArgs+3],Y)                    #31
-label('.sysCme#32')
-st([vAC])                            #32  burst5
-ld([sysArgs+5],X)                    #33  src bank
-ctrl(X)                              #34
-ld([sysArgs+2])                      #35
-adda(1,X)                            #36
-ld([Y,X])                            #37
-st([Y,Xpp])                          #38
-st([sysArgs+6])                      #39
-ld([Y,X])                            #40
-st([Y,Xpp])                          #41
-st([sysArgs+7])                      #42
-ld([Y,X])                            #43
-st([Y,Xpp])                          #44
-st([vLR])                            #45
-ld([Y,X])                            #46
-st([vLR+1])                          #47
-ld([sysArgs+2],X)                    #48
-ld([Y,X])                            #49
-ld([sysArgs+4],X)                    #50  dst bank
-ctrl(X)                              #51
-ld([sysArgs+1],Y)                    #52
-ld([sysArgs+0],X)                    #53
-st([Y,Xpp])                          #54
-ld([sysArgs+6])                      #55
-st([Y,Xpp])                          #56
-ld([sysArgs+7])                      #57
-st([Y,Xpp])                          #58
-ld([vLR])                            #59
-st([Y,Xpp])                          #60
-ld([vLR+1])                          #61
-st([Y,Xpp])                          #62
-ld([sysArgs+0])                      #63  increment
-adda(5)                              #64
-st([sysArgs+0])                      #65
-ld([sysArgs+2])                      #66
-adda(5)                              #67
-st([sysArgs+2])                      #68
-ld([vAC])                            #69
-bne('.sysCme#72')                    #70
-ld(hi(ctrlBits), Y)                  #71  we're done!
-ld([Y,ctrlBits])                     #72
-anda(0xfc,X)                         #73
-ctrl(X)                              #74
-ld([vTmp])                           #75  always read after ctrl
-ld(hi('NEXTY'),Y)                    #76
-jmp(Y,'NEXTY')                       #77
-ld(-80/2)                            #78
-
-label('.sysCme#72')
-ld(hi(ctrlBits), Y)                  #72
-ld(-52/2)                            #73
-adda([vTicks])                       #22 = 74 - 52
-st([vTicks])                         #23
-adda(min(0,maxTicks-(40+52)/2))      #24
-bge('.sysCme#27')                    #25  enough time for another loop
-ld([Y,ctrlBits])                     #26
-anda(0xfc,X)                         #27
-ctrl(X)                              #28
-ld([vPC])                            #29
-suba(2)                              #30
-st([vPC])                            #31
-ld(hi('NEXTY'),Y)                    #32
-jmp(Y,'NEXTY')                       #33
-ld(-36/2)                            #34  max: 36 + 52 = 88 cycles
-
-
-
-# ----------------------------------------
-# Entry point for SYS_Multiply
-
-
-# sys_Multiply_s16 (page 0x14)
-label('sys_Multiply_s16')
-ld('sysm#3a')                   #18
-st([fsmState])                  #19
-ld(1)                           #20
-st([sysArgs+6])                 #21
-ld(hi('FSM14_ENTER'))           #22 jump into multiply fsm
-st([vCpuSelect])                #23
-nop()                           #24
-adda(1,Y)                       #25
-jmp(Y,'NEXT')                   #26
-ld(-28/2)                       #27
-
+label('.sysCme#73')
+ld(hi(ctrlBits),Y)                   #73
+ld(-52/2)                            #74
+adda([vTicks])                       #23 = 75 - 52
+st([vTicks])                         #24
+adda(min(0,maxTicks-(40+52)/2))      #25
+bge('.sysCme#28')                    #26  enough time for another loop
+ld([Y,ctrlBits])                     #27
+anda(0xfc,X)                         #28
+ctrl(X)                              #29
+ld([vPC])                            #30
+suba(2)                              #31
+st([vPC])                            #32
+ld(hi('REENTER'),Y)                  #33
+jmp(Y,'REENTER')                     #34
+ld(-38/2)                            #35  max: 38 + 52 = 90 cycles
 
 
 
@@ -7727,9 +7680,12 @@ ld(hi('NEXTY'),Y)               #22
 jmp(Y,'NEXTY')                  #23
 ld(-26//2)                      #24
 
-### Instruction slot (35 61)
-bra('reset')                    #14
-nop()                           #15
+# Instruction BANK (35 61) [22+24 cycles]
+# * Set banking bits in control byte.
+# * Return previous control byte value.
+oplabel('BANK_v7')
+bra('fsm1eop0#16')              #14
+ld('bank#3a')                   #15
 
 # Instruction DOKEI (35 63 ih il), 30 cycles
 # * Store immediate word ihil at location [vAC]
@@ -10208,6 +10164,7 @@ bra('NEXT')                     #20
 ld(-22/2)                       #21
 label('stfac#19c')
 nop()                           #19
+label('fsm1eret#20')
 ld(hi('ENTER'))                 #20
 st([vCpuSelect])                #21
 adda(1,Y)                       #22
@@ -10215,25 +10172,31 @@ jmp(Y,'NEXTY')                  #23
 ld(-26/2)                       #24
 
 
-
 # ----------------------------------------
-# Entry point for SYS_Divide
+# BANK
 
+label('bank#3a')
+ld(hi(ctrlBits),Y)              #3
+ld([vAC])                       #4
+st([vAC+1])                     #5
+ld([Y,ctrlBits])                #6
+anda(0xfc)                      #7
+st([vAC])                       #8
+xora([vAC+1])                   #9
+anda([Y,ctrlMask_v7])           #10
+xora([vAC+1])                   #11
+st([Y,ctrlBits])                #12
+if WITH_128K_BOARD:
+  st([ctrlCopy],X)              #13
+else:
+  ld(AC,X)                      #13
+beq(pc()+3)                     #14
+bra(pc()+2)                     #15
+ctrl(X)                         #16
+ld([0])                         #16/17 read after ctrl
+bra('fsm1eret#20')              #18
+st([vAC+1])                     #19
 
-# sys_Divide_u16 (page 0x14)
-label('sys_Divide_u16')
-ld('sysd#3a')                   #18
-st([fsmState])                  #19
-ld(0)                           #20 init
-st([sysArgs+4])                 #21
-st([sysArgs+5])                 #22
-ld(15*8)                        #23
-st([sysArgs+6])                 #24
-ld(hi('FSM14_ENTER'))           #25 jump into divide fsm
-st([vCpuSelect])                #26
-adda(1,Y)                       #27
-jmp(Y, 'NEXT')                  #28
-ld(-30/2)                       #29
 
 
 #-----------------------------------------------------------------------
@@ -10589,37 +10552,25 @@ jmp(Y,'NEXT')                   #26 using NEXT
 ld([vPC+1],Y)                   #27
 
 
+
 #----------------------------------------
-# SYS_Exec and SYS_Loader fsm entry
+# SYS_DoubleDabble jump
 
-label('sys_Exec')
-ld('se:exec')                   #18
-st([fsmState])                  #19
-ld(1)                           #20
-st([sysFn])                     #21
-ld(0)                           #22
-st([sysFn+1])                   #23
-nop()                           #24
-ld(hi('FSM16_ENTER'))           #25 jumps into exec fsm
-st([vCpuSelect])                #26
-adda(1,Y)                       #27
-jmp(Y,'NEXT')                   #28
-ld(-30/2)                       #29
-
-label('sys_Loader')
-suba(12)                        #18
-bge(pc()+3)                     #19
-bra(pc()+3)                     #20
-ld(0)                           #21
+label('sys_DoubleDabble')
+anda(0x80,X)                    #18
+ld([X])                         #19
+st([sysArgs+5])                 #20
 ld([sysArgs+0])                 #21
-st([sysArgs+0])                 #22
-ld('sl:loader')                 #23
-st([fsmState])                  #24
-ld(hi('FSM15_ENTER'))           #25
-st([vCpuSelect])                #26
-adda(1,Y)                       #27
-jmp(Y,'NEXT')                   #28
-ld(-30/2)                       #29
+st([vAC])                       #22
+ld([sysArgs+1])                 #23
+st([vAC+1])                     #24
+ld('ddab#3a')                   #25
+st([fsmState])                  #26 schedule fix in fsm22
+ld(hi('FSM22_ENTER'))           #27
+st([vCpuSelect])                #28
+adda(1,Y)                       #29
+jmp(Y,'NEXT')                   #30
+ld(-32/2)                       #31
 
 
 #----------------------------------------
@@ -10678,24 +10629,7 @@ jmp(Y,'NEXTY')                  #25
 ld(-28/2)                       #26
 
 
-# ----------------------------------------
-# SYS_DoubleDabble implementation
 
-label('sys_DoubleDabble')
-anda(0x80,X)                    #18
-ld([X])                         #19
-st([sysArgs+5])                 #20
-ld([sysArgs+0])                 #21
-st([vAC])                       #22
-ld([sysArgs+1])                 #23
-st([vAC+1])                     #24
-ld('ddab#3a')                   #25
-st([fsmState])                  #26 schedule fix in fsm22
-ld(hi('FSM22_ENTER'))           #27
-st([vCpuSelect])                #28
-adda(1,Y)                       #29
-jmp(Y,'NEXT')                   #30
-ld(-32/2)                       #31
 
 
 #----------------------------------------
